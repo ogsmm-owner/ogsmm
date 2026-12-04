@@ -690,7 +690,7 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
  $('payOrder').addEventListener('change',()=>{$('payAmount').textContent='₹'+Number($('payOrder').selectedOptions[0]?.dataset.amount||0).toFixed(2);});
  $('paySubmit').addEventListener('click',async()=>{const b=$('paySubmit');try{const s=await session();if(!s)throw Error('Sign in first.');const id=$('payOrder').value,utr=$('payUtr').value.trim(),file=$('payFile').files[0],order=orders.find(x=>x.id===id);
  if(!order||!utr||utr.length<6||!file||file.size>5242880||!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))throw Error('Select an order, enter valid UTR and attach proof up to 5MB.');
- const dup=await db.from('payment_submissions').select('id').eq('utr',utr).limit(1);if(dup.error)throw dup.error;if(dup.data?.length)throw Error('UTR already submitted.');
+ const prior=await db.from('payment_submissions').select('id').eq('order_id',id).in('status',['pending','verified']).limit(1);if(prior.error)throw prior.error;if(prior.data?.length)throw Error('Payment proof already exists for this order. Wait for admin review.');const dup=await db.from('payment_submissions').select('id').eq('utr',utr).limit(1);if(dup.error)throw dup.error;if(dup.data?.length)throw Error('UTR already submitted.');
  b.disabled=true;const path=s.user.id+'/'+id+'/'+Date.now()+'-'+file.name.replace(/[^\w.-]/g,'_');
  const up=await db.storage.from('payment-proofs').upload(path,file,{contentType:file.type});if(up.error)throw up.error;
  const ins=await db.from('payment_submissions').insert({order_id:id,user_id:s.user.id,utr,proof_path:path,amount:Number(order.charge),status:'pending'});
