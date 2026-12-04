@@ -684,7 +684,7 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
  async function customerLoad(){const s=await session();if(!s){$('payStatus').textContent='Please sign in first.';return;}
  const [o,p]=await Promise.all([db.from('orders').select('id,charge,status').eq('user_id',s.user.id).order('created_at',{ascending:false}),db.from('payment_submissions').select('order_id,utr,amount,status,admin_note').eq('user_id',s.user.id).order('created_at',{ascending:false})]);
  if(o.error)throw o.error;if(p.error)throw p.error;orders=o.data||[];
- $('payOrder').innerHTML='<option value="">Choose pending order</option>'+orders.filter(x=>!['paid','completed','processing'].includes(x.status.toLowerCase())).map(x=>'<option value="'+x.id+'" data-amount="'+x.charge+'">#'+x.id.slice(0,8)+' · ₹'+Number(x.charge).toFixed(2)+'</option>').join('');
+ $('payOrder').innerHTML='<option value="">Choose pending order</option>'+orders.filter(x=>!['completed','processing'].includes(x.status.toLowerCase())).map(x=>'<option value="'+x.id+'" data-amount="'+x.charge+'">#'+x.id.slice(0,8)+' · ₹'+Number(x.charge).toFixed(2)+'</option>').join('');
  $('myPayments').innerHTML=(p.data||[]).map(x=>'<div class="service">Order #'+x.order_id.slice(0,8)+' · ₹'+Number(x.amount).toFixed(2)+' · '+x.status+'<small>UTR: '+x.utr+' '+(x.admin_note||'')+'</small></div>').join('')||'No payment submissions yet.';
  }
  $('payOrder').addEventListener('change',()=>{$('payAmount').textContent='₹'+Number($('payOrder').selectedOptions[0]?.dataset.amount||0).toFixed(2);});
@@ -710,7 +710,7 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
  const approve=!!ok;if(approve&&!confirm('Verify exact UTR and amount in bank statement? This marks order paid but does not fulfil it.'))return;
  const id=approve?ok.dataset.ok:no.dataset.no,reason=approve?'Bank credit independently verified by admin.':(prompt('Rejection reason')||'Not verified against bank statement.');
  const r=await db.from('payment_submissions').update({status:approve?'approved':'rejected',admin_note:reason,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(r.error)throw r.error;
- if(approve){const u=await db.from('orders').update({status:'paid',admin_note:'Payment independently verified; awaiting manual fulfilment.'}).eq('id',ok.dataset.order);if(u.error)throw u.error;}
+ if(approve){const u=await db.from('orders').update({status:'processing',admin_note:'Payment independently verified; awaiting manual fulfilment.'}).eq('id',ok.dataset.order);if(u.error)throw u.error;}
  await reviewLoad();
  }catch(e){alert(e.message||'Review failed.');}});
  $('reloadPayReviews').addEventListener('click',reviewLoad);
