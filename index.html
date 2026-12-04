@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090d18"><title>OGSMM — Social Growth Panel</title>
+<meta name="theme-color" content="#090d18"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://akywlwksxiynpsnicvug.supabase.co" crossorigin><title>OGSMM — Social Growth Panel</title>
 <style>
 :root{--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#243148;--muted:#91a0b8;--text:#eef4ff;--green:#b8f36b;--blue:#7c9cff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#1b3154 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.shell{display:flex;min-height:100vh}.side{width:245px;border-right:1px solid var(--line);padding:26px 18px;background:#0b1120;position:fixed;inset:0 auto 0 0}.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:19px;letter-spacing:.5px;padding:0 9px 30px}.mark{width:34px;height:34px;border-radius:11px;background:var(--green);color:#101827;display:grid;place-items:center;font-weight:950}.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:2px;font-weight:600}.navlabel{font-size:10px;color:#65748d;letter-spacing:1.8px;padding:12px 10px}.nav button{width:100%;text-align:left;border:0;background:transparent;color:#aab7cb;padding:11px 12px;border-radius:10px;margin:2px 0}.nav button.active,.nav button:hover{background:#1b2940;color:var(--green)}.sidefoot{position:absolute;bottom:22px;left:22px;right:22px;color:#72819a;font-size:12px}.main{margin-left:245px;width:calc(100% - 245px);padding:28px 34px 60px;max-width:1500px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:2px;font-weight:800}.h1{font-size:27px;font-weight:800;letter-spacing:-.7px;margin:3px 0}.sub{color:var(--muted);font-size:13px}.user{border:1px solid var(--line);border-radius:12px;padding:9px 13px;color:#dce6f7;background:#101a2b}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.card{background:linear-gradient(145deg,#141f31,#101827);border:1px solid var(--line);border-radius:15px;padding:18px}.statname{font-size:12px;color:var(--muted)}.statval{font-size:25px;font-weight:800;margin:7px 0 2px}.statnote{font-size:11px;color:#7f91ab}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:16px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sectionhead h2{font-size:16px;margin:0}.pill{border:1px solid #34435a;color:#aebbd0;border-radius:20px;padding:4px 9px;font-size:10px}.field{margin:12px 0}.field label{display:block;font-size:12px;color:#aab8cd;margin-bottom:6px}.field input,.field select{width:100%;background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:11px 12px;border-radius:9px;outline:none}.field input:focus,.field select:focus{border-color:var(--green)}.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:#101827;font-weight:850}.btn.secondary{background:#1b2940;color:#dbe7fa;border:1px solid #34445e}.btnrow{display:flex;gap:9px;flex-wrap:wrap}.notice{font-size:11px;color:#93a2b9;background:#0c1524;border:1px solid var(--line);padding:10px 12px;border-radius:9px;margin-top:12px}.service{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #243148}.service:last-child{border:0}.service strong{display:block;font-size:13px}.service small{color:var(--muted)}.price{color:var(--green);font-weight:800;white-space:nowrap}.tablewrap{overflow:auto}.orders{width:100%;border-collapse:collapse;font-size:12px}.orders th,.orders td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);white-space:nowrap}.orders th{color:#8494ac;font-weight:600}.empty{text-align:center;color:var(--muted);padding:25px}.hidden{display:none}.toast{position:fixed;bottom:22px;right:22px;background:#1c2a40;border:1px solid #42536d;padding:12px 16px;border-radius:10px;display:none;box-shadow:0 12px 40px #0008}.mobiletop{display:none}
@@ -181,8 +181,10 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
       accountButton.textContent = "◉  Sign in";
     }
     adminNav.classList.toggle("hidden", currentRole !== "admin");
-    await loadActiveServices();
-    if (session) await loadCustomerOrders();
+    await Promise.all([
+      loadActiveServices(),
+      session ? loadCustomerOrders(session) : Promise.resolve()
+    ]);
     if (currentRole === "admin") toast("Admin access verified.");
   }
   let activeServices = [];
@@ -199,8 +201,7 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
       estimate();
     } catch (error) { select.innerHTML = '<option value="">Could not load services</option>'; toast(error.message || "Could not load services."); }
   }
-  async function loadCustomerOrders() {
-    const { data: { session } } = await db.auth.getSession();
+  async function loadCustomerOrders(session) {
     if (!session) return;
     const { data, error } = await db.from("orders").select("id,quantity,charge,status,created_at,services(platform,name)").eq("user_id", session.user.id).order("created_at", {ascending:false}).limit(100);
     if (error) { toast(error.message || "Could not load your orders."); return; }
