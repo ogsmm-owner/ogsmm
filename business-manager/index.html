@@ -55,6 +55,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 <div class="field"><label>Payment status</label><select id="status"><option>Pending</option><option>Processing</option><option>Completed</option><option>Cancelled</option></select></div>
 <div class="field full"><label>Notes (optional)</label><textarea id="notes" rows="2" maxlength="300"></textarea></div>
 </div><div class="modal-actions"><button type="button" class="ghost" id="cancelModal">Cancel</button><button class="primary" type="submit">Save order</button></div></form></div></div>
+<div class="modal-back" id="historyModalBack"><div class="modal" style="width:min(760px,100%)"><div class="modal-head"><div><h2 id="historyTitle">Customer order history</h2><div class="small" id="historySummary"></div></div><button class="ghost" id="closeHistoryModal">✕</button></div><div class="table-wrap"><table style="min-width:560px"><thead><tr><th>ORDER</th><th>ITEM</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody id="historyRows"></tbody></table><div class="empty hidden" id="historyEmpty">No order history found.</div></div><div class="modal-actions"><button class="ghost" id="closeHistoryBottom">Close</button></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 
@@ -113,7 +114,7 @@ function render(){
  const q=($('orderSearch')?.value||'').toLowerCase();const filtered=orders.filter(o=>(o.customer_name+' '+o.customer_phone+' '+o.item).toLowerCase().includes(q));
  $('orderRows').innerHTML=rows(filtered,true);$('ordersEmpty').classList.toggle('hidden',filtered.length>0);
  const groups={};orders.forEach(o=>{let c=groups[o.customer_phone]||(groups[o.customer_phone]={name:o.customer_name,phone:o.customer_phone,count:0,total:0});c.count++;c.total+=Number(o.amount)});
- const cs=Object.values(groups);$('customerRows').innerHTML=cs.map(c=>'<tr><td><strong>'+clean(c.name)+'</strong></td><td>'+clean(c.phone)+'</td><td>'+c.count+'</td><td>'+money(c.total)+'</td><td><button class="wa" data-customer-wa="'+clean(c.phone)+'" data-customer-name="'+clean(c.name)+'">Message</button></td></tr>').join('');$('customersEmpty').classList.toggle('hidden',cs.length>0);
+ const cs=Object.values(groups);$('customerRows').innerHTML=cs.map(c=>'<tr><td><strong>'+clean(c.name)+'</strong></td><td>'+clean(c.phone)+'</td><td>'+c.count+'</td><td>'+money(c.total)+'</td><td><button class="soft" data-customer-history="'+clean(c.phone)+'" data-customer-name="'+clean(c.name)+'">History</button><button class="wa" data-customer-wa="'+clean(c.phone)+'" data-customer-name="'+clean(c.name)+'">Message</button></td></tr>').join('');$('customersEmpty').classList.toggle('hidden',cs.length>0);
 }
 function show(view){['overview','orders','customers','settings'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('pageTitle').textContent=view[0].toUpperCase()+view.slice(1);$('newOrderBtn').classList.toggle('hidden',view==='settings')}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>show(b.dataset.goto));
@@ -149,7 +150,23 @@ $('orderRows').onclick=async e=>{
   }catch(err){alert('Could not delete order: '+err.message)}
  }
 }
-$('customerRows').onclick=e=>{const p=e.target.dataset.customerWa;if(p)wa(p,'Hello '+e.target.dataset.customerName+', thank you for shopping with us!')};
+function openCustomerHistory(phone,name){
+ const list=orders.filter(o=>o.customer_phone===phone).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const total=list.reduce((sum,o)=>sum+Number(o.amount||0),0);
+ $('historyTitle').textContent=(name||'Customer')+' — Order history';
+ $('historySummary').textContent=list.length+' order(s) · Total order value '+money(total)+' · '+phone;
+ $('historyRows').innerHTML=list.map(o=>'<tr><td><strong>#'+clean(String(o.id).slice(0,8))+'</strong></td><td>'+clean(o.item)+'</td><td>'+new Date(o.created_at).toLocaleDateString('en-IN')+'</td><td>'+money(o.amount)+'</td><td><span class="pill '+clean(o.status)+'">'+clean(o.status)+'</span></td></tr>').join('');
+ $('historyEmpty').classList.toggle('hidden',list.length>0);
+ $('historyModalBack').style.display='flex';
+}
+function closeCustomerHistory(){$('historyModalBack').style.display='none'}
+$('closeHistoryModal').onclick=$('closeHistoryBottom').onclick=closeCustomerHistory;
+$('historyModalBack').onclick=e=>{if(e.target===$('historyModalBack'))closeCustomerHistory()};
+$('customerRows').onclick=e=>{
+ const p=e.target.dataset.customerWa,h=e.target.dataset.customerHistory,n=e.target.dataset.customerName;
+ if(h)openCustomerHistory(h,n);
+ if(p)wa(p,'Hello '+n+', thank you for shopping with us!');
+};
 $('saveSettings').onclick=async()=>{
  const b=$('saveSettings');b.disabled=true;b.textContent='Saving…';
  try{
