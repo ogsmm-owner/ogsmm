@@ -707,9 +707,9 @@ document.getElementById('serviceList').innerHTML=Object.entries(rates).map(([s,r
  $('payReviews').innerHTML=await Promise.all((r.data||[]).map(async x=>{const v=await db.storage.from('payment-proofs').createSignedUrl(x.proof_path,300);const link=v.data?.signedUrl?'<a target="_blank" href="'+v.data.signedUrl+'">Open</a>':'—';const actions=x.status==='pending'?'<button class="btn" data-ok="'+x.id+'" data-order="'+x.order_id+'">Approve</button> <button class="btn secondary" data-no="'+x.id+'">Reject</button>':x.status;return '<tr><td>'+('User '+x.user_id.slice(0,8))+'</td><td>#'+x.order_id.slice(0,8)+'</td><td>₹'+Number(x.amount).toFixed(2)+'</td><td>'+x.utr+'</td><td>'+link+'</td><td>'+actions+'</td></tr>'; })).join('')||'<tr><td colspan="6">No submissions.</td></tr>';
  }
  $('payReviews').addEventListener('click',async e=>{const ok=e.target.closest('[data-ok]'),no=e.target.closest('[data-no]');if(!ok&&!no)return;try{const s=await session();const {data:p}=await db.from('profiles').select('role').eq('id',s.user.id).single();if(p.role!=='admin')throw Error('Admin only.');
- const approve=!!ok;if(approve&&!confirm('Verify exact UTR and amount in bank statement? This marks order paid but does not fulfil it.'))return;
+ const approve=!!ok;if(approve&&!confirm('Verify exact UTR and amount in bank statement? This marks the order processing but does not fulfil it.'))return;
  const id=approve?ok.dataset.ok:no.dataset.no,reason=approve?'Bank credit independently verified by admin.':(prompt('Rejection reason')||'Not verified against bank statement.');
- const r=await db.from('payment_submissions').update({status:approve?'approved':'rejected',admin_note:reason,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(r.error)throw r.error;
+ const r=await db.from('payment_submissions').update({status:approve?'verified':'rejected',admin_note:reason,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(r.error)throw r.error;
  if(approve){const u=await db.from('orders').update({status:'processing',admin_note:'Payment independently verified; awaiting manual fulfilment.'}).eq('id',ok.dataset.order);if(u.error)throw u.error;}
  await reviewLoad();
  }catch(e){alert(e.message||'Review failed.');}});
