@@ -105,7 +105,7 @@ $('logoutBtn').onclick=async()=>{await db.auth.signOut();currentUser=null;orders
 
 async function persist(){render()}
 function wa(phone,msg){const p=String(phone||'').replace(/\D/g,'');if(!p){alert('Customer phone number missing');return}window.open('https://wa.me/'+p+'?text='+encodeURIComponent(msg),'_blank','noopener')}
-function rows(list,withActions){return list.map(o=>'<tr><td><strong>#'+clean(String(o.id).slice(0,8))+'</strong><div class="small">'+new Date(o.created_at).toLocaleDateString('en-IN')+'</div></td><td>'+clean(o.customer_name)+'</td>'+(withActions?'<td>'+clean(o.customer_phone)+'</td>':'')+'<td>'+clean(o.item)+'</td><td>'+money(o.amount)+'</td><td><span class="pill '+clean(o.status)+'">'+clean(o.status)+'</span></td>'+(withActions?'<td><div class="row-actions"><button class="wa" data-wa="'+clean(o.id)+'">Send confirmation</button><button class="ghost" data-edit="'+clean(o.id)+'">Edit</button></div></td>':'')+'</tr>').join('')}
+function rows(list,withActions){return list.map(o=>'<tr><td><strong>#'+clean(String(o.id).slice(0,8))+'</strong><div class="small">'+new Date(o.created_at).toLocaleDateString('en-IN')+'</div></td><td>'+clean(o.customer_name)+'</td>'+(withActions?'<td>'+clean(o.customer_phone)+'</td>':'')+'<td>'+clean(o.item)+'</td><td>'+money(o.amount)+'</td><td><span class="pill '+clean(o.status)+'">'+clean(o.status)+'</span></td>'+(withActions?'<td><div class="row-actions"><button class="wa" data-wa="'+clean(o.id)+'">Send confirmation</button><button class="ghost" data-edit="'+clean(o.id)+'">Edit order</button></div></td>':'')+'</tr>').join('')}
 function render(){
  const completed=orders.filter(o=>o.status==='Completed').reduce((s,o)=>s+Number(o.amount),0);
  $('totalOrders').textContent=orders.length;$('revenue').textContent=money(completed);$('pending').textContent=orders.filter(o=>o.status==='Pending').length;$('customerCount').textContent=new Set(orders.map(o=>o.customer_phone)).size;
@@ -117,7 +117,7 @@ function render(){
 }
 function show(view){['overview','orders','customers','settings'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('pageTitle').textContent=view[0].toUpperCase()+view.slice(1);$('newOrderBtn').classList.toggle('hidden',view==='settings')}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>show(b.dataset.goto));
-function openModal(o){$('orderForm').reset();$('modalTitle').textContent=o?'Edit order':'Add new order';$('orderForm').dataset.id=o?.id||'';if(o){$('customer').value=o.customer_name;$('phone').value=o.customer_phone;$('item').value=o.item;$('amount').value=o.amount;$('status').value=o.status;$('notes').value=o.notes||''}$('modalBack').style.display='flex'}
+function openModal(o){$('orderForm').reset();$('modalTitle').textContent=o?'Edit order':'Add new order';$('orderForm').dataset.id=o?.id||'';$('orderForm').querySelector('button[type="submit"]').textContent=o?'Update order':'Save order';if(o){$('customer').value=o.customer_name;$('phone').value=o.customer_phone;$('item').value=o.item;$('amount').value=o.amount;$('status').value=o.status;$('notes').value=o.notes||''}$('modalBack').style.display='flex'}
 function close(){$('modalBack').style.display='none'}
 $('newOrderBtn').onclick=()=>openModal();$('closeModal').onclick=$('cancelModal').onclick=close;$('modalBack').onclick=e=>{if(e.target===$('modalBack'))close()};
 $('orderForm').onsubmit=async e=>{
@@ -132,7 +132,7 @@ $('orderForm').onsubmit=async e=>{
    const saved=result.data;orders=id?orders.map(x=>x.id===id?saved:x):[saved,...orders];
    render();close();
  }catch(err){alert('Could not save order: '+err.message)}
- finally{if(submit){submit.disabled=false;submit.textContent='Save order'}}
+ finally{if(submit){submit.disabled=false;submit.textContent=id?'Update order':'Save order'}}
 };
 $('orderSearch').oninput=render;
 $('orderRows').onclick=e=>{
