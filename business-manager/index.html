@@ -105,7 +105,7 @@ $('logoutBtn').onclick=async()=>{await db.auth.signOut();currentUser=null;orders
 
 async function persist(){render()}
 function wa(phone,msg){const p=String(phone||'').replace(/\D/g,'');if(!p){alert('Customer phone number missing');return}window.open('https://wa.me/'+p+'?text='+encodeURIComponent(msg),'_blank','noopener')}
-function rows(list,withActions){return list.map(o=>'<tr><td><strong>#'+clean(String(o.id).slice(0,8))+'</strong><div class="small">'+new Date(o.created_at).toLocaleDateString('en-IN')+'</div></td><td>'+clean(o.customer_name)+'</td>'+(withActions?'<td>'+clean(o.customer_phone)+'</td>':'')+'<td>'+clean(o.item)+'</td><td>'+money(o.amount)+'</td><td><span class="pill '+clean(o.status)+'">'+clean(o.status)+'</span></td>'+(withActions?'<td><div class="row-actions"><button class="wa" data-wa="'+clean(o.id)+'">Send confirmation</button><button class="ghost" data-edit="'+clean(o.id)+'">Edit order</button></div></td>':'')+'</tr>').join('')}
+function rows(list,withActions){return list.map(o=>'<tr><td><strong>#'+clean(String(o.id).slice(0,8))+'</strong><div class="small">'+new Date(o.created_at).toLocaleDateString('en-IN')+'</div></td><td>'+clean(o.customer_name)+'</td>'+(withActions?'<td>'+clean(o.customer_phone)+'</td>':'')+'<td>'+clean(o.item)+'</td><td>'+money(o.amount)+'</td><td><span class="pill '+clean(o.status)+'">'+clean(o.status)+'</span></td>'+(withActions?'<td><div class="row-actions"><button class="wa" data-wa="'+clean(o.id)+'">Send confirmation</button><button class="ghost" data-edit="'+clean(o.id)+'">Edit order</button><button class="danger" data-delete="'+clean(o.id)+'">Delete</button></div></td>':'')+'</tr>').join('')}
 function render(){
  const completed=orders.filter(o=>o.status==='Completed').reduce((s,o)=>s+Number(o.amount),0);
  $('totalOrders').textContent=orders.length;$('revenue').textContent=money(completed);$('pending').textContent=orders.filter(o=>o.status==='Pending').length;$('customerCount').textContent=new Set(orders.map(o=>o.customer_phone)).size;
@@ -135,11 +135,20 @@ $('orderForm').onsubmit=async e=>{
  finally{if(submit){submit.disabled=false;submit.textContent=id?'Update order':'Save order'}}
 };
 $('orderSearch').oninput=render;
-$('orderRows').onclick=e=>{
- const w=e.target.dataset.wa,ed=e.target.dataset.edit;
+$('orderRows').onclick=async e=>{
+ const w=e.target.dataset.wa,ed=e.target.dataset.edit,del=e.target.dataset.delete;
  if(w){const o=orders.find(x=>x.id===w);const shop=settings.name||'our store';const msg='Hi '+o.customer_name+', thank you for choosing '+shop+'! We have received your order.\\n\\nOrder: #'+String(o.id).slice(0,8)+'\\nItem: '+o.item+'\\nAmount: '+money(o.amount)+'\\nStatus: '+o.status+'\\n\\nWe will keep you updated. Thank you!';wa(o.customer_phone,msg)}
- if(ed)openModal(orders.find(x=>x.id===ed))
-};
+ if(ed)openModal(orders.find(x=>x.id===ed));
+ if(del){
+  const o=orders.find(x=>x.id===del);if(!o)return;
+  if(!confirm('Delete order #'+String(o.id).slice(0,8)+' for '+o.customer_name+'? This cannot be undone.'))return;
+  try{
+   const {error}=await db.from('orders').delete().eq('id',del).eq('user_id',currentUser.id);
+   if(error)throw error;
+   orders=orders.filter(x=>x.id!==del);render();
+  }catch(err){alert('Could not delete order: '+err.message)}
+ }
+}
 $('customerRows').onclick=e=>{const p=e.target.dataset.customerWa;if(p)wa(p,'Hello '+e.target.dataset.customerName+', thank you for shopping with us!')};
 $('saveSettings').onclick=async()=>{
  const b=$('saveSettings');b.disabled=true;b.textContent='Saving…';
