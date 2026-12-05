@@ -193,30 +193,53 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     if (currentRole === "admin") toast("Admin access verified.");
   }
   let activeServices = [];
-  function renderOrderServices() {
+  let orderServiceRequest = 0;
+  async function renderOrderServices() {
     const platformSelect = document.getElementById("category");
     const serviceSelect = document.getElementById("service");
-    const platform = String(platformSelect.value || "").trim().toLowerCase();
-    const filtered = platform
-      ? activeServices.filter(s => String(s.platform || "").trim().toLowerCase() === platform)
-      : [];
+    const platform = String(platformSelect.value || "").trim();
+    const requestId = ++orderServiceRequest;
     serviceSelect.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = !platform ? "Choose platform first" : filtered.length
-      ? "Choose service (" + filtered.length + " available)"
-      : "No services found for " + platformSelect.options[platformSelect.selectedIndex]?.text;
+    if (!platform) {
+      placeholder.textContent = "Choose platform first";
+      serviceSelect.appendChild(placeholder);
+      serviceSelect.disabled = true;
+      estimate();
+      return;
+    }
+    placeholder.textContent = "Loading " + platform + " services…";
     serviceSelect.appendChild(placeholder);
-    filtered.forEach(s => {
-      const option = document.createElement("option");
-      option.value = s.id;
-      option.dataset.rate = Number(s.rate_per_1000);
-      option.dataset.min = s.min_quantity;
-      option.dataset.max = s.max_quantity;
-      option.textContent = s.name + " (₹" + Number(s.rate_per_1000).toFixed(2) + "/1K)";
-      serviceSelect.appendChild(option);
-    });
-    serviceSelect.disabled = filtered.length === 0;
+    serviceSelect.disabled = true;
+    try {
+      const result = await db.from("services")
+        .select("id,platform,name,rate_per_1000,min_quantity,max_quantity")
+        .eq("active", true).eq("platform", platform)
+        .order("name").range(0, 999);
+      if (requestId !== orderServiceRequest) return;
+      if (result.error) throw result.error;
+      const filtered = result.data || [];
+      serviceSelect.replaceChildren();
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = filtered.length ? "Choose service (" + filtered.length + " available)" : "No services found for " + platform;
+      serviceSelect.appendChild(first);
+      filtered.forEach(s => {
+        const option = document.createElement("option");
+        option.value = s.id;
+        option.dataset.rate = Number(s.rate_per_1000);
+        option.dataset.min = s.min_quantity;
+        option.dataset.max = s.max_quantity;
+        option.textContent = s.name + " (₹" + Number(s.rate_per_1000).toFixed(2) + "/1K)";
+        serviceSelect.appendChild(option);
+      });
+      serviceSelect.disabled = filtered.length === 0;
+    } catch (error) {
+      if (requestId !== orderServiceRequest) return;
+      serviceSelect.innerHTML = '<option value="">Could not load platform services</option>';
+      toast(error.message || "Could not load platform services.");
+    }
     estimate();
   }
   async function loadActiveServices() {
@@ -260,7 +283,6 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     document.getElementById("serviceList").innerHTML = shown.map(s => '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>Min '+Number(s.min_quantity||1).toLocaleString("en-IN")+' · Max '+Number(s.max_quantity||100000).toLocaleString("en-IN")+'</small></div><div class="price">'+money(s.rate_per_1000)+'/1K</div></div>').join("") || '<div class="empty">No matching services found.</div>';
   }
   document.getElementById("category").onchange = () => {
-    document.getElementById("service").value = "";
     document.getElementById("quantity").value = 100;
     renderOrderServices();
   };
