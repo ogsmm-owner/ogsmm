@@ -193,6 +193,16 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     if (currentRole === "admin") toast("Admin access verified.");
   }
   let activeServices = [];
+  function renderOrderServices() {
+    const platform = document.getElementById("category").value;
+    const select = document.getElementById("service");
+    const filtered = activeServices.filter(s => s.platform === platform);
+    select.innerHTML = filtered.length
+      ? '<option value="">Choose a '+esc(platform)+' service ('+filtered.length+')</option>' + filtered.map(s => '<option value="'+esc(s.id)+'" data-rate="'+Number(s.rate_per_1000)+'" data-min="'+s.min_quantity+'" data-max="'+s.max_quantity+'">'+esc(s.name+' (₹'+Number(s.rate_per_1000).toFixed(2)+'/1K)')+'</option>').join("")
+      : '<option value="">No services for this platform</option>';
+    select.disabled = !filtered.length;
+    estimate();
+  }
   async function loadActiveServices() {
     const select = document.getElementById("service");
     try {
@@ -206,10 +216,12 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
         from += pageSize;
       } while (batch.length === pageSize);
       activeServices = all;
-      select.innerHTML = activeServices.length
-        ? '<option value="">Choose an active service ('+activeServices.length+')</option>' + activeServices.map(s => '<option value="'+esc(s.id)+'" data-rate="'+Number(s.rate_per_1000)+'" data-min="'+s.min_quantity+'" data-max="'+s.max_quantity+'">'+esc(s.platform+' · '+s.name+' (₹'+Number(s.rate_per_1000).toFixed(2)+'/1K)')+'</option>').join("")
-        : '<option value="">No active services available</option>';
-      select.disabled = !activeServices.length;
+      const category = document.getElementById("category");
+      const platforms = [...new Set(activeServices.map(s => s.platform))].sort((a,b) => a.localeCompare(b));
+      category.innerHTML = '<option value="">Choose platform</option>' + platforms.map(p => '<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
+      select.innerHTML = '<option value="">Choose a platform first</option>';
+      select.disabled = true;
+      renderOrderServices();
       renderServiceCatalogue();
       estimate();
     } catch (error) { select.innerHTML = '<option value="">Could not load services</option>'; toast(error.message || "Could not load services."); }
@@ -231,6 +243,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     document.getElementById("catalogueNext").disabled = cataloguePage >= pages-1;
     document.getElementById("serviceList").innerHTML = shown.map(s => '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>Min '+Number(s.min_quantity||1).toLocaleString("en-IN")+' · Max '+Number(s.max_quantity||100000).toLocaleString("en-IN")+'</small></div><div class="price">'+money(s.rate_per_1000)+'/1K</div></div>').join("") || '<div class="empty">No matching services found.</div>';
   }
+  document.getElementById("category").addEventListener("change", renderOrderServices);
   document.getElementById("serviceSearch").addEventListener("input",()=>{cataloguePage=0;renderServiceCatalogue();});
   document.getElementById("servicePlatformFilter").addEventListener("change",()=>{cataloguePage=0;renderServiceCatalogue();});
   document.getElementById("cataloguePrev").addEventListener("click",()=>{cataloguePage=Math.max(0,cataloguePage-1);renderServiceCatalogue();});
