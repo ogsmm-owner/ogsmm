@@ -27,7 +27,7 @@
 <section id="admin" class="page hidden">
   <div class="layout">
     <div class="card">
-      <div class="sectionhead"><h2>Add a service</h2><span class="pill">ADMIN ONLY</span></div><button class="btn secondary" id="addDemoCatalogue" type="button" style="display:none">Disable demo services</button>
+      <div class="sectionhead"><h2>Add a service</h2><span class="pill">ADMIN ONLY</span></div>
       <form id="adminServiceForm">
         <div class="field"><label for="adminPlatform">Platform</label><input id="adminPlatform" required placeholder="Instagram"></div>
         <div class="field"><label for="adminServiceName">Service name</label><input id="adminServiceName" required placeholder="Instagram post likes"></div>
@@ -726,16 +726,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       await loadAdmin();
     } catch (error) { toast(error.message || "Could not save service."); }
   });
-  document.getElementById("addDemoCatalogue").addEventListener("click", async () => {
-    try {
-      await requireAdmin();
-      const { error } = await db.from("services").update({active:false}).like("name","DEMO ONLY%");
-      if (error) throw error;
-      toast("All DEMO ONLY services are now disabled.");
-      await loadAdmin();
-      await loadActiveServices();
-    } catch (error) { toast(error.message || "Could not disable demo services."); }
-  });
+
   document.getElementById("adminServiceRows").addEventListener("click", async event => {
     const button = event.target.closest("button[data-service-toggle]");
     if (!button) return;
