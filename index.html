@@ -256,7 +256,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       } while (batch.length === pageSize);
       activeServices = all;
       const category = document.getElementById("category");
-      const platforms = [...new Set(activeServices.map(s => s.platform))].sort((a,b) => a.localeCompare(b));
+      const platforms = [...new Set(activeServices.map(s => s.platform))].sort((a,b) => { const ai=String(a).trim().toLowerCase()==="instagram"?0:1; const bi=String(b).trim().toLowerCase()==="instagram"?0:1; return ai-bi || a.localeCompare(b); });
       category.innerHTML = '<option value="">Choose platform</option>' + platforms.map(p => '<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
       select.innerHTML = '<option value="">Choose a platform first</option>';
       select.disabled = true;
