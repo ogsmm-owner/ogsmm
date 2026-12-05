@@ -71,12 +71,17 @@ function messageAuth(t){$('authMsg').textContent=t}
 function setBusy(b){$('signInBtn').disabled=b;$('signUpBtn').disabled=b;$('signInBtn').textContent=b?'Please wait…':'Sign in'}
 async function loadWorkspace(){
   if(!currentUser)return;
-  const [{data:profile,error:pe},{data:list,error:oe}]=await Promise.all([
+  let [{data:profile,error:pe},{data:list,error:oe}]=await Promise.all([
     db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle(),
-    db.from('orders').select('*').order('created_at',{ascending:false})
+    db.from('orders').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false})
   ]);
   if(pe)throw pe;if(oe)throw oe;
-  settings={name:profile?.business_name||'',phone:profile?.whatsapp_number||''};
+  if(!profile){
+    const {data:createdProfile,error:ce}=await db.from('profiles').upsert({id:currentUser.id,business_name:'',whatsapp_number:''},{onConflict:'id'}).select().single();
+    if(ce)throw ce;
+    profile=createdProfile;
+  }
+  settings={name:profile.business_name||'',phone:profile.whatsapp_number||''};
   orders=list||[];
   $('businessName').value=settings.name;$('businessPhone').value=settings.phone;
   $('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
