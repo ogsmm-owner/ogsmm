@@ -213,12 +213,12 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     serviceSelect.disabled = true;
     try {
       const result = await db.from("services")
-        .select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_service_id,provider_meta")
+        .select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported")
         .eq("active", true).eq("platform", platform)
         .order("name").range(0, 999);
       if (requestId !== orderServiceRequest) return;
       if (result.error) throw result.error;
-      const filtered = (result.data || []).filter(s => s.provider_service_id && s.provider_meta?.type === "Default");
+      const filtered = (result.data || []).filter(s => s.provider_automation_supported === true);
       serviceSelect.replaceChildren();
       const first = document.createElement("option");
       first.value = "";
@@ -247,7 +247,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       const pageSize = 1000;
       let all = [], from = 0, batch = [];
       do {
-        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_service_id,provider_meta").eq("active", true).order("platform").order("name").range(from, from + pageSize - 1);
+        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported").eq("active", true).order("platform").order("name").range(from, from + pageSize - 1);
         if (result.error) throw result.error;
         batch = result.data || [];
         all = all.concat(batch);
