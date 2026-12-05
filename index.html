@@ -20,7 +20,7 @@
 <div class="layout"><div class="card"><div class="sectionhead"><h2>Recent orders</h2><span class="pill">LATEST</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>Order</th><th>Service</th><th>Link</th><th>Status</th></tr></thead><tbody id="recentRows"><tr><td colspan="4" class="empty">Sign in to view your orders.</td></tr></tbody></table></div></div>
 <div class="card"><div class="sectionhead"><h2>Quick start</h2><span class="pill">3 STEPS</span></div><div class="service"><div><strong>01 · Choose a service</strong><small>Browse the available catalogue</small></div></div><div class="service"><div><strong>02 · Add a public link</strong><small>Paste the post or profile URL</small></div></div><div class="service"><div><strong>03 · Track your order</strong><small>View status in Order history</small></div></div><button class="btn" style="width:100%;margin-top:15px" onclick="showPage('neworder')">Create an order →</button></div></div>
 </section>
-<section id="neworder" class="page hidden"><div class="layout"><div class="card"><div class="sectionhead"><h2>Create new order</h2><span class="pill">NEW ORDER</span></div><form id="orderForm"><div class="field"><label for="category">Platform</label><select id="category"><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>Telegram</option><option>X</option></select></div><div class="field"><label for="service">Service</label><select id="service"><option value="">Loading active services…</option></select></div><div class="field"><label for="link">Target URL</label><input id="link" type="url" placeholder="https://..." required></div><div class="field"><label for="quantity">Quantity</label><input id="quantity" type="number" min="10" max="100000" value="100" required></div><div class="field"><label>Estimated total</label><div class="statval" id="estimate">₹0.00</div><div class="sub">Estimated amount based on the selected service</div></div><div class="btnrow"><button class="btn" type="submit">Submit order</button><button class="btn secondary" type="reset">Clear</button></div></form><div class="notice" id="orderNotice">Orders are saved in your OGSMM database. Only administrator-enabled services are available. No payment or provider fulfilment is connected yet.</div></div>
+<section id="neworder" class="page hidden"><div class="layout"><div class="card"><div class="sectionhead"><h2>Create new order</h2><span class="pill">NEW ORDER</span></div><form id="orderForm"><div class="field"><label for="category">Platform</label><select id="category"><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>Telegram</option><option>X</option></select></div><div class="field"><label for="service">Service</label><select id="service"><option value="">Loading active services…</option></select></div><div class="field"><label for="link">Target URL</label><input id="link" type="url" placeholder="https://..." required></div><div class="field"><label for="quantity">Quantity</label><input id="quantity" type="number" min="10" max="100000" value="100" required></div><div class="field"><label>Estimated total</label><div class="statval" id="estimate">₹0.00</div><div class="sub">Estimated amount based on the selected service</div></div><div class="btnrow"><button class="btn" type="submit">Submit order</button><button class="btn secondary" type="reset">Clear</button></div></form><div class="notice" id="orderNotice">Orders are saved in OGSMM. UPI payment is manually verified by admin; eligible Default services are then submitted automatically to the provider.</div></div>
 <div class="card"><h2 style="font-size:16px;margin-top:0">Order guidelines</h2><p class="sub">Use a public URL you own or are authorized to promote. Never submit passwords, login codes, or private account details.</p><div class="service"><div><strong>Minimum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Maximum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Pricing</strong><small>Shown before payment submission</small></div></div></div></div></section>
 <section id="services" class="page hidden"><div class="card"><div class="sectionhead"><h2>Live service catalogue</h2><span class="pill" id="catalogueCount">Loading…</span></div><div class="btnrow" style="margin-bottom:14px"><input id="serviceSearch" placeholder="Search 2,512 services…" style="flex:1;min-width:190px;background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><select id="servicePlatformFilter" style="background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><option value="">All platforms</option></select></div><div id="serviceList"><div class="empty">Loading live services…</div></div><div class="btnrow" style="justify-content:space-between;margin-top:14px"><button class="btn secondary" id="cataloguePrev" type="button">Previous</button><span class="sub" id="cataloguePage">Page 1</span><button class="btn secondary" id="catalogueNext" type="button">Next</button></div><div class="notice">Live catalogue from OGSMM database. Automatic provider fulfilment is not connected yet. Orders require manual fulfilment after payment verification.</div></div></section>
 <section id="orders" class="page hidden"><div class="card"><div class="sectionhead"><h2>Order history</h2><span class="pill" id="orderCount">0 ORDERS</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>ID</th><th>Platform</th><th>Service</th><th>Quantity</th><th>Estimate</th><th>Status</th></tr></thead><tbody id="allRows"><tr><td colspan="6" class="empty">Sign in to view your order history.</td></tr></tbody></table></div></div></section>
@@ -213,12 +213,12 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     serviceSelect.disabled = true;
     try {
       const result = await db.from("services")
-        .select("id,platform,name,rate_per_1000,min_quantity,max_quantity")
+        .select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_service_id,provider_meta")
         .eq("active", true).eq("platform", platform)
         .order("name").range(0, 999);
       if (requestId !== orderServiceRequest) return;
       if (result.error) throw result.error;
-      const filtered = result.data || [];
+      const filtered = (result.data || []).filter(s => s.provider_service_id && s.provider_meta?.type === "Default");
       serviceSelect.replaceChildren();
       const first = document.createElement("option");
       first.value = "";
@@ -247,7 +247,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       const pageSize = 1000;
       let all = [], from = 0, batch = [];
       do {
-        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity").eq("active", true).order("platform").order("name").range(from, from + pageSize - 1);
+        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_service_id,provider_meta").eq("active", true).order("platform").order("name").range(from, from + pageSize - 1);
         if (result.error) throw result.error;
         batch = result.data || [];
         all = all.concat(batch);
@@ -294,6 +294,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
   document.getElementById("catalogueNext").addEventListener("click",()=>{cataloguePage++;renderServiceCatalogue();});
   async function loadCustomerOrders(session) {
     if (!session) return;
+    try { await db.functions.invoke("smm-provider", { body: { action: "sync_mine" } }); } catch (_) {}
     const { data, error } = await db.from("orders").select("id,quantity,charge,status,created_at,services(platform,name)").eq("user_id", session.user.id).order("created_at", {ascending:false}).limit(100);
     if (error) { toast(error.message || "Could not load your orders."); return; }
     document.getElementById("allRows").innerHTML = (data || []).map(o => '<tr><td>'+esc(o.id.slice(0,8))+'</td><td>'+esc(o.services?.platform || '')+'</td><td>'+esc(o.services?.name || '')+'</td><td>'+o.quantity+'</td><td>'+money(o.charge)+'</td><td><span class="pill">'+esc(o.status)+'</span></td></tr>').join("") || '<tr><td colspan="6" class="empty">No orders yet.</td></tr>';
@@ -327,7 +328,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       if (disableError) throw disableError;
       const [servicesResult, ordersResult] = await Promise.all([
         db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,active,margin_applied").order("created_at", {ascending:false}),
-        db.from("orders").select("id,user_id,service_id,quantity,charge,status,created_at,services(name),profiles(email)").order("created_at", {ascending:false}).limit(50)
+        db.from("orders").select("id,user_id,service_id,quantity,charge,status,provider_dispatch_status,provider_order_id,provider_status,created_at,services(name),profiles(email)").order("created_at", {ascending:false}).limit(50)
       ]);
       if (servicesResult.error) throw servicesResult.error;
       if (ordersResult.error) throw ordersResult.error;
@@ -336,7 +337,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
         return '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>₹'+Number(s.rate_per_1000).toFixed(2)+'/1K · margin +₹'+Number(s.margin_applied||0).toFixed(2)+' · '+s.min_quantity+'–'+s.max_quantity+' · '+(s.active?'Active':'Inactive')+'</small></div><div><button class="btn secondary" type="button" data-service-toggle="'+esc(s.id)+'" data-next-active="'+(!s.active)+'" '+(!canPublish && !s.active?'disabled title="Only approved non-engagement services can be activated"':'')+'>'+(s.active?'Unpublish':'Publish')+'</button></div></div>';
       }).join("") || '<div class="empty">No services found.</div>';
       document.getElementById("adminOrderRows").innerHTML = ordersResult.data.map(o =>
-        '<tr><td>'+new Date(o.created_at).toLocaleDateString()+'</td><td>'+esc(o.profiles?.email||'Customer')+'</td><td>'+esc(o.services?.name||'Service')+'</td><td>'+o.quantity+'</td><td>₹'+Number(o.charge).toFixed(2)+'</td><td>'+esc(o.status)+'</td></tr>'
+        '<tr><td>'+new Date(o.created_at).toLocaleDateString()+'</td><td>'+esc(o.profiles?.email||'Customer')+'</td><td>'+esc(o.services?.name||'Service')+'</td><td>'+o.quantity+'</td><td>₹'+Number(o.charge).toFixed(2)+'</td><td>'+esc(o.status)+'<br><small>'+esc(o.provider_dispatch_status||'not_submitted')+(o.provider_order_id?' · Provider #'+esc(o.provider_order_id):'')+'</small></td></tr>'
       ).join("") || '<tr><td colspan="6" class="empty">No customer orders yet.</td></tr>';
       await loadPrivateInventory();
     } catch (error) { toast(error.message || "Could not load admin data."); }
@@ -758,7 +759,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
  document.querySelector('main.main').appendChild(pay);
  const admin=document.getElementById('admin');
  const settings=document.createElement('div');settings.className='card';settings.style.marginBottom='16px';
- settings.innerHTML='<h2>UPI payment settings · Admin only</h2><div class="field"><label>Personal UPI ID</label><input id="setUpi" placeholder="name@bank"></div><div class="field"><label>Payee name</label><input id="setPayee" placeholder="Account holder name"></div><label><input type="checkbox" id="setEnabled"> Enable UPI instructions</label><br><button class="btn" id="saveUpi" style="margin-top:10px">Save settings</button><div class="notice" id="setStatus">Payments disabled until configured.</div><h2 style="margin-top:22px">Payment review</h2><button class="btn secondary" id="reloadPayReviews">Refresh</button><div class="tablewrap"><table class="orders"><thead><tr><th>Customer</th><th>Order</th><th>Amount</th><th>UTR</th><th>Proof</th><th>Review</th></tr></thead><tbody id="payReviews"></tbody></table></div>';
+ settings.innerHTML='<h2>UPI payment settings · Admin only</h2><div class="field"><label>Personal UPI ID</label><input id="setUpi" placeholder="name@bank"></div><div class="field"><label>Payee name</label><input id="setPayee" placeholder="Account holder name"></div><label><input type="checkbox" id="setEnabled"> Enable UPI instructions</label><br><button class="btn" id="saveUpi" style="margin-top:10px">Save settings</button><div class="notice" id="setStatus">Payments disabled until configured.</div><h2 style="margin-top:22px">Payment review</h2><button class="btn secondary" id="reloadPayReviews">Refresh</button> <button class="btn secondary" id="syncProviderOrders">Sync provider statuses</button><div class="tablewrap"><table class="orders"><thead><tr><th>Customer</th><th>Order</th><th>Amount</th><th>UTR</th><th>Proof</th><th>Review</th></tr></thead><tbody id="payReviews"></tbody></table></div>';
  admin.insertBefore(settings,admin.firstChild);
  let orders=[];
  const session=async()=>{const {data:{session}}=await db.auth.getSession();return session;};
@@ -795,10 +796,16 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
  const approve=!!ok;if(approve&&!confirm('Verify exact UTR and amount in bank statement? This marks the order processing but does not fulfil it.'))return;
  const id=approve?ok.dataset.ok:no.dataset.no,reason=approve?'Bank credit independently verified by admin.':(prompt('Rejection reason')||'Not verified against bank statement.');
  const r=await db.from('payment_submissions').update({status:approve?'verified':'rejected',admin_note:reason,reviewed_at:new Date().toISOString()}).eq('id',id).eq('status','pending');if(r.error)throw r.error;
- if(approve){const u=await db.from('orders').update({status:'processing',admin_note:'Payment independently verified; awaiting manual fulfilment.'}).eq('id',ok.dataset.order);if(u.error)throw u.error;}
+ if(approve){
+   const u=await db.from('orders').update({status:'processing',admin_note:'Payment independently verified; submitting to provider.'}).eq('id',ok.dataset.order);if(u.error)throw u.error;
+   const dispatch=await db.functions.invoke('smm-provider',{body:{action:'dispatch',order_id:ok.dataset.order}});
+   if(dispatch.error)throw new Error('Payment verified, but provider dispatch needs admin attention: '+dispatch.error.message);
+   if(dispatch.data?.error)throw new Error('Payment verified, but provider dispatch needs admin attention: '+dispatch.data.error);
+ }
  await reviewLoad();
  }catch(e){alert(e.message||'Review failed.');}});
  $('reloadPayReviews').addEventListener('click',reviewLoad);
+ $('syncProviderOrders').addEventListener('click',async()=>{const b=$('syncProviderOrders');b.disabled=true;b.textContent='Syncing…';try{const r=await db.functions.invoke('smm-provider',{body:{action:'sync'}});if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);$('setStatus').textContent='Provider status sync complete: '+(r.data?.updated||0)+' order(s) updated.';await reviewLoad();}catch(e){$('setStatus').textContent='Provider sync failed: '+(e.message||'Unknown error');}finally{b.disabled=false;b.textContent='Sync provider statuses';}});
  document.querySelector('[data-page="payments"]').addEventListener('click',()=>{settingsLoad().then(customerLoad).catch(e=>$('payStatus').textContent=e.message);});
  document.querySelector('[data-page="admin"]').addEventListener('click',()=>{settingsLoad().then(reviewLoad).catch(e=>$('setStatus').textContent=e.message);});
 })();
