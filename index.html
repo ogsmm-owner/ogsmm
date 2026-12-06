@@ -10,7 +10,7 @@
 <meta property="og:description" content="Explore services, manage orders and track your activity with the OGSMM social growth panel.">
 <meta property="og:url" content="https://ogsmm-owner.github.io/ogsmm/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="ogsmm-logo.svg">
+<link rel="icon" type="image/svg+xml" href="/ogsmm/ogsmm-logo.svg?v=2">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d18"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://akywlwksxiynpsnicvug.supabase.co" crossorigin><title>OGSMM | Social Media Marketing Panel</title>
 <meta name="keywords" content="OGSMM, SMM panel, social media marketing panel, social media services">
@@ -135,10 +135,18 @@
   .stats{gap:7px!important}
 }
 
+
+/* Make the OGSMM brand mark render consistently on GitHub Pages */
+.mark{overflow:hidden;background:transparent!important;flex:0 0 auto}
+.mark img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.auth-hero .auth-logo{width:88px;height:88px;border-radius:22px;margin-bottom:4px;box-shadow:0 12px 34px #0007}
+.auth-hero .auth-logo img{width:100%;height:100%;object-fit:cover}
+.brand .mark{width:48px;height:48px;border-radius:14px}
+@media(max-width:760px){.brand .mark{width:46px;height:46px}}
 </style></head>
 <body>
 <!-- Wallet-powered checkout release --><div class="shell">
-<aside class="side"><div class="brand"><div class="mark"><img src="ogsmm-logo.svg" alt="OGSMM logo" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></div><div>OGSMM<small>SOCIAL GROWTH PANEL</small></div></div>
+<aside class="side"><div class="brand"><div class="mark"><img src="/ogsmm/ogsmm-logo.svg?v=2" alt="OGSMM logo" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></div><div>OGSMM<small>SOCIAL GROWTH PANEL</small></div></div>
 <div class="navlabel">WORKSPACE</div><nav class="nav"><button class="active" data-page="dashboard" data-icon="⌂">⌂ &nbsp; Dashboard</button><button data-page="neworder" data-icon="＋">＋ &nbsp; New order</button><button data-page="services" data-icon="▤">▤ &nbsp; Services</button><button data-page="orders" data-icon="◷">◷ &nbsp; Order history</button><button data-page="payments" data-icon="₹">₹ &nbsp; Payments</button><button data-page="users" data-icon="♙" id="usersNav" class="hidden">♙ &nbsp; Users</button><button data-page="admin" data-icon="⚙" id="adminNav" class="hidden">⚙ &nbsp; Admin</button></nav>
 <div class="sidefoot">OGSMM · SOCIAL GROWTH PANEL<br>Built for your brand.</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER</div><div class="h1" id="pageTitle">Dashboard</div><div class="sub">Manage your social growth orders in one place.</div></div><button class="user" id="accountButton" type="button">◉ &nbsp; Sign in</button></header>
@@ -220,7 +228,7 @@
 </section>
 </main></div>
 <div id="authOverlay" class="auth-screen">
-  <div class="auth-wrap"><div class="auth-hero"><div class="mark">OG</div><h1>Grow smarter.<br>Order faster.</h1><p>Welcome to OGSMM — your social growth service dashboard. Sign in to place and track orders.</p><div class="notice">Secure customer access · Order tracking · UPI payments</div></div><div class="auth-form-panel"><div class="card">
+  <div class="auth-wrap"><div class="auth-hero"><div class="mark auth-logo"><img src="/ogsmm/ogsmm-logo.svg?v=2" alt="OGSMM logo"></div><h1>Grow smarter.<br>Order faster.</h1><p>Welcome to OGSMM — your social growth service dashboard. Sign in to place and track orders.</p><div class="notice">Secure customer access · Order tracking · UPI payments</div></div><div class="auth-form-panel"><div class="card">
     <div class="sectionhead"><h2>OGSMM account</h2><button class="btn secondary" type="button" id="closeAuth">Close</button></div>
     <p class="sub">Sign in or create your customer account.</p>
     <form id="authForm">
