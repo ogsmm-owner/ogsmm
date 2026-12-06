@@ -58,7 +58,7 @@
     </div>
     <div class="card">
       <div class="sectionhead"><h2>Orders</h2><button class="btn secondary" id="refreshAdminOrders" type="button">Refresh</button></div>
-      <div class="tablewrap"><table class="orders"><thead><tr><th>Created</th><th>Customer</th><th>Service</th><th>Qty</th><th>Charge</th><th>Status</th></tr></thead><tbody id="adminOrderRows"><tr><td colspan="6" class="empty">Sign in as admin to load orders.</td></tr></tbody></table></div>
+      <div class="tablewrap"><table class="orders"><thead><tr><th>Created</th><th>Customer</th><th>Service</th><th>Qty</th><th>Charge</th><th>Status</th></tr></thead><tbody id="adminOrderRows"><tr><td colspan="6" class="empty">Open Admin to load orders.</td></tr></tbody></table></div>
     </div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -91,7 +91,7 @@
     <div class="notice" id="draftReviewNotice" aria-live="polite">Review status does not make any service available to customers.</div>
   </div>
 
-  <div class="card" style="margin-top:16px"><div class="sectionhead"><h2>Manage Services</h2><div class="btnrow"><button class="btn" id="applyBulkMargin" type="button">Apply +₹5 to eligible services</button><button class="btn secondary" id="refreshAdminServices" type="button">Refresh</button></div></div><p class="sub" id="bulkMarginStatus">Adds ₹5 once to each eligible non-engagement service. Does not publish services.</p><div id="adminServiceRows"></div>
+  <div class="card" style="margin-top:16px"><div class="sectionhead"><h2>Manage Services</h2><button class="btn secondary" id="refreshAdminServices" type="button">Refresh</button></div><div id="adminServiceRows"></div>
 <div style="border-top:1px solid var(--line);margin-top:18px;padding-top:16px">
 <div class="sectionhead"><h3 style="font-size:15px;margin:0">Private Provider Inventory</h3><span class="pill" id="privateInventoryCount">Loading…</span></div>
 <p class="sub">All imported provider drafts appear here for private admin management. They remain separate from customer-orderable Services and are never published from this list.</p>
@@ -408,7 +408,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       ).join("") || '<tr><td colspan="5" class="empty">No registered users found.</td></tr>';
       document.getElementById("adminServiceRows").innerHTML = servicesResult.data.map(s => {
         const canPublish = isPermittedService(s.name);
-        return '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>₹'+Number(s.rate_per_1000).toFixed(2)+'/1K · margin +₹'+Number(s.margin_applied||0).toFixed(2)+' · '+s.min_quantity+'–'+s.max_quantity+' · '+(s.active?'Active':'Inactive')+'</small></div><div><button class="btn secondary" type="button" data-service-toggle="'+esc(s.id)+'" data-next-active="'+(!s.active)+'" '+(!canPublish && !s.active?'disabled title="Only approved non-engagement services can be activated"':'')+'>'+(s.active?'Unpublish':'Publish')+'</button></div></div>';
+        return '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>₹'+Number(s.rate_per_1000).toFixed(2)+'/1K · '+s.min_quantity+'–'+s.max_quantity+' · '+(s.active?'Active':'Inactive')+'</small></div><div>'+(s.active?'<span class="pill">Active</span>':'<button class="btn secondary" type="button" data-service-toggle="'+esc(s.id)+'" data-next-active="true" '+(!canPublish?'disabled title="Only approved non-engagement services can be activated"':'')+'>Publish</button>')+'</div></div>';
       }).join("") || '<div class="empty">No services found.</div>';
       document.getElementById("adminOrderRows").innerHTML = ordersResult.data.map(o => {
         const target = '<a href="'+esc(o.target_url||'#')+'" target="_blank" rel="noopener">Open link</a>';
@@ -424,37 +424,8 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       toast(message);
     }
   }
-  const bulkMarginButton = document.getElementById("applyBulkMargin");
-  if (bulkMarginButton) bulkMarginButton.addEventListener("click", async () => {
-    const status = document.getElementById("bulkMarginStatus");
-    try {
-      await requireAdmin();
-      bulkMarginButton.disabled = true;
-      const { data, error } = await db.from("services").select("id,name,rate_per_1000,margin_applied").eq("margin_applied", 0);
-      if (error) throw error;
-      const eligible = (data || []).filter(s => isPermittedService(s.name) && s.rate_per_1000 != null && Number.isFinite(Number(s.rate_per_1000)));
-      if (!eligible.length) {
-        status.textContent = "No eligible genuine services found with margin not yet applied. No prices changed.";
-        return;
-      }
-      if (!confirm("Apply +₹5 once to " + eligible.length + " eligible genuine service(s)? This will not publish them.")) return;
-      let updated = 0;
-      for (const service of eligible) {
-        const { error: updateError } = await db.from("services").update({
-          rate_per_1000: Number(service.rate_per_1000) + 5,
-          margin_applied: 5
-        }).eq("id", service.id).eq("margin_applied", 0);
-        if (updateError) throw updateError;
-        updated++;
-      }
-      status.textContent = "₹5 margin applied to " + updated + " eligible service(s). Services remain in their current publish status.";
-      await loadAdmin();
-    } catch (error) {
-      status.textContent = "Could not apply margin: " + (error.message || "Unknown error");
-    } finally {
-      bulkMarginButton.disabled = false;
-    }
-  });
+  window.ogsmmLoadAdmin = loadAdmin;
+  document.getElementById("refreshAdminOrders").addEventListener("click", loadAdmin);
   const catalogButton = document.getElementById("loadProviderCatalog");
   if (catalogButton) catalogButton.addEventListener("click", async () => {
     const status = document.getElementById("providerCatalogResult");
