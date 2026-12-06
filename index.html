@@ -100,7 +100,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const money=n=>"₹"+Number(n).toFixed(2);
-function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',neworder:'New order',services:'Services',orders:'Order history',payments:'Payments',admin:'Admin console'})[p];if(p==='admin'&&window.ogsmmLoadAdmin)window.ogsmmLoadAdmin();if(p==='admin'&&window.ogsmmLoadDrafts)window.ogsmmLoadDrafts();}
+function showPage(p){if(p==='admin'&&window.ogsmmIsAdmin!==true){p='dashboard';toast('Admin access only.');}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',neworder:'New order',services:'Services',orders:'Order history',payments:'Payments',admin:'Admin console'})[p];if(p==='admin'&&window.ogsmmLoadAdmin)window.ogsmmLoadAdmin();if(p==='admin'&&window.ogsmmLoadDrafts)window.ogsmmLoadDrafts();}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function estimate(){let sel=document.getElementById('service'),opt=sel.options[sel.selectedIndex],qty=document.getElementById('quantity'),min=Number(opt?.dataset?.min)||1,max=Number(opt?.dataset?.max)||100000,rate=Number(opt?.dataset?.rate)||0,q=Number(qty.value)||0;if(opt?.value){qty.min=String(min);qty.max=String(max);if(q<min){q=min;qty.value=String(min)}else if(q>max){q=max;qty.value=String(max)}}document.getElementById('estimate').textContent=money(rate*q/1000)}
 document.getElementById('service').addEventListener('change',estimate);document.getElementById('quantity').addEventListener('input',estimate);
@@ -173,7 +173,8 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     } else {
       accountButton.textContent = "◉  Sign in";
     }
-    adminNav.classList.toggle("hidden", currentRole !== "admin");
+    window.ogsmmIsAdmin = currentRole === "admin";
+    adminNav.classList.toggle("hidden", !window.ogsmmIsAdmin);
     await Promise.all([
       loadActiveServices(),
       session ? loadCustomerOrders(session) : Promise.resolve()
