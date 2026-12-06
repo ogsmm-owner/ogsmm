@@ -396,7 +396,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       if (disableError) throw disableError;
       const [servicesResult, ordersResult, usersResult] = await Promise.all([
         db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,active,margin_applied").order("created_at", {ascending:false}),
-        db.from("orders").select("id,user_id,service_id,target_url,quantity,charge,status,provider_dispatch_status,provider_order_id,provider_status,created_at,services(name),profiles(email)").order("created_at", {ascending:false}).limit(50),
+        db.from("orders").select("id,user_id,service_id,target_url,quantity,charge,status,provider_dispatch_status,provider_order_id,provider_status,created_at,services!orders_service_id_fkey(name),profiles!orders_user_id_fkey(email)").order("created_at", {ascending:false}).limit(50),
         db.from("profiles").select("id,email,display_name,role,created_at").order("created_at", {ascending:false})
       ]);
       if (servicesResult.error) throw servicesResult.error;
@@ -417,7 +417,12 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
         return '<tr><td>'+new Date(o.created_at).toLocaleDateString()+'<br><small>'+esc(o.id.slice(0,8))+'</small></td><td>'+esc(o.profiles?.email||'Customer')+'</td><td>'+esc(o.services?.name||'Service')+'<br>'+target+'</td><td>'+o.quantity+'</td><td>₹'+Number(o.charge).toFixed(2)+'</td><td>'+esc(o.status)+'<br><small>'+providerId+'</small>'+actions+'</td></tr>';
       }).join("") || '<tr><td colspan="6" class="empty">No customer orders yet.</td></tr>';
       await loadPrivateInventory();
-    } catch (error) { toast(error.message || "Could not load admin data."); }
+    } catch (error) {
+      const message = error && error.message ? error.message : "Could not load admin data.";
+      const body = document.getElementById("adminOrderRows");
+      if (body) body.innerHTML = '<tr><td colspan="6" class="empty">Admin data load failed: '+esc(message)+'</td></tr>';
+      toast(message);
+    }
   }
   const bulkMarginButton = document.getElementById("applyBulkMargin");
   if (bulkMarginButton) bulkMarginButton.addEventListener("click", async () => {
