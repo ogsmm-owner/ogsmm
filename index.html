@@ -402,10 +402,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       if (servicesResult.error) throw servicesResult.error;
       if (ordersResult.error) throw ordersResult.error;
       if (usersResult.error) throw usersResult.error;
-      document.getElementById("adminUserCount").textContent = (usersResult.data||[]).length + " USERS";
-      document.getElementById("adminUserRows").innerHTML = (usersResult.data||[]).map(u =>
-        '<tr><td><small style="font-family:monospace;white-space:normal;overflow-wrap:anywhere">'+esc(u.id)+'</small></td><td>'+esc(u.display_name||"—")+'</td><td>'+esc(u.email||"—")+'</td><td>'+esc(u.role||"customer")+'</td><td>'+new Date(u.created_at).toLocaleDateString()+'</td></tr>'
-      ).join("") || '<tr><td colspan="5" class="empty">No registered users found.</td></tr>';
+      // User management has its own dedicated page; do not render into removed admin widgets.
       document.getElementById("adminServiceRows").innerHTML = servicesResult.data.map(s => {
         const canPublish = isPermittedService(s.name);
         return '<div class="service"><div><strong>'+esc(s.platform+' · '+s.name)+'</strong><small>₹'+Number(s.rate_per_1000).toFixed(2)+'/1K · '+s.min_quantity+'–'+s.max_quantity+' · '+(s.active?'Active':'Inactive')+'</small></div><div>'+(s.active?'<span class="pill">Active</span>':'<button class="btn secondary" type="button" data-service-toggle="'+esc(s.id)+'" data-next-active="true" '+(!canPublish?'disabled title="Only approved non-engagement services can be activated"':'')+'>Publish</button>')+'</div></div>';
