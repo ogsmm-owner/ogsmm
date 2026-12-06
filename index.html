@@ -17,7 +17,7 @@
 <div class="sidefoot">OGSMM · SOCIAL GROWTH PANEL<br>Built for your brand.</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER</div><div class="h1" id="pageTitle">Dashboard</div><div class="sub">Manage your social growth orders in one place.</div></div><button class="user" id="accountButton" type="button">◉ &nbsp; Sign in</button></header>
 <section id="dashboard" class="page">
-<div class="stats"><div class="card"><div class="statname">Total orders</div><div class="statval" id="totalOrders">0</div><div class="statnote">Your orders</div></div><div class="card"><div class="statname">In progress</div><div class="statval" id="progressOrders">0</div><div class="statnote">Orders being processed</div></div><div class="card"><div class="statname">Services</div><div class="statval" id="serviceTotal">—</div><div class="statnote">Available services</div></div></div>
+<div class="stats"><div class="card"><div class="statname">Wallet balance</div><div class="statval" id="dashboardWalletBalance">₹0.00</div><div class="statnote">Available to place orders · <a href="#" id="dashboardAddFunds" style="color:var(--green)">Add funds</a></div></div><div class="card"><div class="statname">Total orders</div><div class="statval" id="totalOrders">0</div><div class="statnote">Your orders</div></div><div class="card"><div class="statname">In progress</div><div class="statval" id="progressOrders">0</div><div class="statnote">Orders being processed</div></div><div class="card"><div class="statname">Services</div><div class="statval" id="serviceTotal">—</div><div class="statnote">Available services</div></div></div>
 <div class="layout"><div class="card"><div class="sectionhead"><h2>Recent orders</h2><span class="pill">LATEST</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>Order</th><th>Service</th><th>Link</th><th>Status</th></tr></thead><tbody id="recentRows"><tr><td colspan="4" class="empty">Sign in to view your orders.</td></tr></tbody></table></div></div>
 <div class="card"><div class="sectionhead"><h2>Quick start</h2><span class="pill">3 STEPS</span></div><div class="service"><div><strong>01 · Choose a service</strong><small>Browse the available catalogue</small></div></div><div class="service"><div><strong>02 · Add a public link</strong><small>Paste the post or profile URL</small></div></div><div class="service"><div><strong>03 · Track your order</strong><small>View status in Order history</small></div></div><button class="btn" style="width:100%;margin-top:15px" onclick="showPage('neworder')">Create an order →</button></div></div>
 </section>
@@ -167,11 +167,12 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     const { data: { session } } = await db.auth.getSession();
     currentRole = "customer";
     if (session) {
-      const { data: profile, error } = await db.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
-      if (!error && profile) currentRole = profile.role;
+      const { data: profile, error } = await db.from("profiles").select("role,wallet_balance").eq("id", session.user.id).maybeSingle();
+      if (!error && profile) { currentRole = profile.role; document.getElementById("dashboardWalletBalance").textContent = money(profile.wallet_balance || 0); }
       accountButton.textContent = "◉  " + (session.user.email || "My account") + (currentRole === "admin" ? " · ADMIN" : " · Sign out");
     } else {
       accountButton.textContent = "◉  Sign in";
+      document.getElementById("dashboardWalletBalance").textContent = "Sign in";
     }
     window.ogsmmIsAdmin = currentRole === "admin";
     adminNav.classList.toggle("hidden", !window.ogsmmIsAdmin);
@@ -324,6 +325,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     document.getElementById("recentRows").innerHTML = (data || []).slice(0,5).map(o => '<tr><td>'+esc(o.id.slice(0,8))+'</td><td>'+esc(o.services?.name || "")+'</td><td>—</td><td><span class="pill">'+esc(o.status)+'</span></td></tr>').join("") || '<tr><td colspan="4" class="empty">No orders yet.</td></tr>';
   }
   document.querySelector('[data-page="orders"]').addEventListener("click", async () => { const { data: { session } } = await db.auth.getSession(); if (session) await loadCustomerOrders(session); });
+  document.getElementById("dashboardAddFunds").addEventListener("click", event => { event.preventDefault(); showPage("payments"); });
   document.getElementById("service").addEventListener("change", () => {
     const selected = activeServices.find(s => s.id === document.getElementById("service").value);
     if (selected) { document.getElementById("quantity").min = selected.min_quantity; document.getElementById("quantity").max = selected.max_quantity; document.getElementById("quantity").value = selected.min_quantity; }
