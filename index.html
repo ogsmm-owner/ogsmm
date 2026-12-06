@@ -814,5 +814,5 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
  $('reloadTopups').addEventListener('click',reviewLoad);
  document.querySelector('[data-page="payments"]').addEventListener('click',()=>{settingsLoad().then(customerLoad).catch(e=>$('topupStatus').textContent=e.message);});
  document.querySelector('[data-page="admin"]').addEventListener('click',()=>{settingsLoad().then(reviewLoad).catch(e=>$('setStatus').textContent=e.message);});
-;
+})();
 </script></body></html>
