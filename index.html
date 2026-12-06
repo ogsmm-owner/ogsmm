@@ -21,7 +21,7 @@
 <div class="layout"><div class="card"><div class="sectionhead"><h2>Recent orders</h2><span class="pill">LATEST</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>Order</th><th>Service</th><th>Link</th><th>Status</th></tr></thead><tbody id="recentRows"><tr><td colspan="4" class="empty">Sign in to view your orders.</td></tr></tbody></table></div></div>
 <div class="card"><div class="sectionhead"><h2>Quick start</h2><span class="pill">3 STEPS</span></div><div class="service"><div><strong>01 · Choose a service</strong><small>Browse the available catalogue</small></div></div><div class="service"><div><strong>02 · Add a public link</strong><small>Paste the post or profile URL</small></div></div><div class="service"><div><strong>03 · Track your order</strong><small>View status in Order history</small></div></div><button class="btn" style="width:100%;margin-top:15px" onclick="showPage('neworder')">Create an order →</button></div></div>
 </section>
-<section id="neworder" class="page hidden"><div class="layout"><div class="card"><div class="sectionhead"><h2>Create new order</h2><span class="pill">NEW ORDER</span></div><form id="orderForm"><div class="field"><label for="category">Platform</label><select id="category"><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>Telegram</option><option>X</option></select></div><div class="field"><label for="service">Service</label><select id="service"><option value="">Loading active services…</option></select></div><div class="field"><label for="link">Target URL</label><input id="link" type="url" placeholder="https://..." required></div><div class="field"><label for="quantity">Quantity</label><input id="quantity" type="number" min="10" max="100000" value="100" required></div><div class="field"><label>Estimated total</label><div class="statval" id="estimate">₹0.00</div><div class="sub">Estimated amount based on the selected service</div></div><div class="btnrow"><button class="btn" type="submit">Submit order</button><button class="btn secondary" type="reset">Clear</button></div></form><div class="notice" id="orderNotice">Orders are saved in OGSMM. UPI payment is manually verified by admin; eligible Default services are then submitted automatically to the provider.</div></div>
+<section id="neworder" class="page hidden"><div class="layout"><div class="card"><div class="sectionhead"><h2>Create new order</h2><span class="pill">NEW ORDER</span></div><form id="orderForm"><div class="field"><label for="category">Platform</label><select id="category"><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>Telegram</option><option>X</option></select></div><div class="field"><label for="serviceType">Service category</label><select id="serviceType" disabled><option value="">Choose platform first</option></select></div><div class="field"><label for="service">Service (cheapest first)</label><select id="service"><option value="">Loading active services…</option></select></div><div class="field"><label for="link">Target URL</label><input id="link" type="url" placeholder="https://..." required></div><div class="field"><label for="quantity">Quantity</label><input id="quantity" type="number" min="10" max="100000" value="100" required></div><div class="field"><label>Estimated total</label><div class="statval" id="estimate">₹0.00</div><div class="sub">Estimated amount based on the selected service</div></div><div class="btnrow"><button class="btn" type="submit">Submit order</button><button class="btn secondary" type="reset">Clear</button></div></form><div class="notice" id="orderNotice">Orders are saved in OGSMM. UPI payment is manually verified by admin; eligible Default services are then submitted automatically to the provider.</div></div>
 <div class="card"><h2 style="font-size:16px;margin-top:0">Order guidelines</h2><p class="sub">Use a public URL you own or are authorized to promote. Never submit passwords, login codes, or private account details.</p><div class="service"><div><strong>Minimum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Maximum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Pricing</strong><small>Shown before payment submission</small></div></div></div></div></section>
 <section id="services" class="page hidden"><div class="card"><div class="sectionhead"><h2>Live service catalogue</h2><span class="pill" id="catalogueCount">Loading…</span></div><div class="btnrow" style="margin-bottom:14px"><input id="serviceSearch" placeholder="Search orderable services…" style="flex:1;min-width:190px;background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><select id="servicePlatformFilter" style="background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><option value="">All platforms</option></select></div><div id="serviceList"><div class="empty">Loading live services…</div></div><div class="btnrow" style="justify-content:space-between;margin-top:14px"><button class="btn secondary" id="cataloguePrev" type="button">Previous</button><span class="sub" id="cataloguePage">Page 1</span><button class="btn secondary" id="catalogueNext" type="button">Next</button></div><div class="notice">Only services with confirmed provider automation are shown here. Orders remain pending until the admin verifies payment.</div></div></section>
 <section id="orders" class="page hidden"><div class="card"><div class="sectionhead"><h2>Order history</h2><span class="pill" id="orderCount">0 ORDERS</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>ID</th><th>Platform</th><th>Service</th><th>Quantity</th><th>Estimate</th><th>Status</th></tr></thead><tbody id="allRows"><tr><td colspan="6" class="empty">Sign in to view your order history.</td></tr></tbody></table></div></div></section>
@@ -187,51 +187,77 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
   }
   let activeServices = [];
   let orderServiceRequest = 0;
-  async function renderOrderServices() {
-    const platformSelect = document.getElementById("category");
-    const serviceSelect = document.getElementById("service");
-    const platform = String(platformSelect.value || "").trim();
-    const requestId = ++orderServiceRequest;
-    serviceSelect.replaceChildren();
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    if (!platform) {
-      placeholder.textContent = "Choose platform first";
-      serviceSelect.appendChild(placeholder);
-      serviceSelect.disabled = true;
-      estimate();
-      return;
+  function classifyService(name) {
+    const n=String(name||"").toLowerCase();
+    if (/follower/.test(n)) {
+      if (/indian|india|\b70% indian\b|\b90% indian\b/.test(n)) return "Indian Followers";
+      if (/\busa\b|united states|\bus\b/.test(n)) return "USA Followers";
+      if (/europe|\beu\b|\buk\b|british|german|france/.test(n)) return "Europe / UK Followers";
+      if (/worldwide|\bww\b|global|mixed|world/.test(n)) return "Worldwide / Mixed Followers";
+      return "Other Followers";
     }
-    placeholder.textContent = "Loading " + platform + " services…";
-    serviceSelect.appendChild(placeholder);
-    serviceSelect.disabled = true;
-    try {
-      const result = await db.from("services")
+    if (/subscriber/.test(n)) return "Subscribers";
+    if (/like/.test(n)) return "Likes";
+    if (/view/.test(n)) return "Views";
+    if (/comment/.test(n)) return "Comments";
+    if (/share/.test(n)) return "Shares";
+    if (/save/.test(n)) return "Saves";
+    if (/watch.?time|watchtime/.test(n)) return "Watch Time";
+    if (/story/.test(n)) return "Story Services";
+    if (/live.?stream|live viewers/.test(n)) return "Live Services";
+    return "Other Services";
+  }
+  async function renderOrderServices() {
+    const platformSelect=document.getElementById("category");
+    const typeSelect=document.getElementById("serviceType");
+    const serviceSelect=document.getElementById("service");
+    const platform=String(platformSelect.value||"").trim();
+    const requestId=++orderServiceRequest;
+    serviceSelect.replaceChildren();
+    typeSelect.replaceChildren();
+    if(!platform){
+      typeSelect.innerHTML='<option value="">Choose platform first</option>';
+      serviceSelect.innerHTML='<option value="">Choose service category first</option>';
+      typeSelect.disabled=true;serviceSelect.disabled=true;estimate();return;
+    }
+    typeSelect.innerHTML='<option value="">Loading categories…</option>';
+    serviceSelect.innerHTML='<option value="">Choose service category first</option>';
+    typeSelect.disabled=true;serviceSelect.disabled=true;
+    try{
+      const result=await db.from("services")
         .select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported")
-        .eq("active", true).eq("provider_automation_supported", true).eq("platform", platform)
-        .order("name").range(0, 999);
-      if (requestId !== orderServiceRequest) return;
-      if (result.error) throw result.error;
-      const filtered = (result.data || []).filter(s => s.provider_automation_supported === true);
-      serviceSelect.replaceChildren();
-      const first = document.createElement("option");
-      first.value = "";
-      first.textContent = filtered.length ? "Choose service (" + filtered.length + " available)" : "No services found for " + platform;
-      serviceSelect.appendChild(first);
-      filtered.forEach(s => {
-        const option = document.createElement("option");
-        option.value = s.id;
-        option.dataset.rate = Number(s.rate_per_1000);
-        option.dataset.min = s.min_quantity;
-        option.dataset.max = s.max_quantity;
-        option.textContent = s.name + " (₹" + Number(s.rate_per_1000).toFixed(2) + "/1K)";
-        serviceSelect.appendChild(option);
+        .eq("active",true).eq("provider_automation_supported",true).eq("platform",platform)
+        .order("rate_per_1000",{ascending:true}).range(0,999);
+      if(requestId!==orderServiceRequest)return;
+      if(result.error)throw result.error;
+      const rows=(result.data||[]).filter(x=>x.provider_automation_supported===true);
+      const types=[...new Set(rows.map(x=>classifyService(x.name)))].sort((a,b)=>{
+        const priority=["Indian Followers","Other Followers","USA Followers","Europe / UK Followers","Worldwide / Mixed Followers","Likes","Views","Comments","Subscribers","Shares","Saves","Watch Time","Story Services","Live Services","Other Services"];
+        return priority.indexOf(a)-priority.indexOf(b);
       });
-      serviceSelect.disabled = filtered.length === 0;
-    } catch (error) {
-      if (requestId !== orderServiceRequest) return;
-      serviceSelect.innerHTML = '<option value="">Could not load platform services</option>';
-      toast(error.message || "Could not load platform services.");
+      typeSelect.innerHTML='<option value="">Choose category ('+types.length+')</option>'+types.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join("");
+      typeSelect.disabled=types.length===0;
+      const renderSelected=()=>{
+        const selected=typeSelect.value;
+        serviceSelect.replaceChildren();
+        if(!selected){serviceSelect.innerHTML='<option value="">Choose service category first</option>';serviceSelect.disabled=true;estimate();return;}
+        const chosen=rows.filter(x=>classifyService(x.name)===selected).sort((a,b)=>Number(a.rate_per_1000)-Number(b.rate_per_1000));
+        serviceSelect.innerHTML='<option value="">Choose service ('+chosen.length+') · cheapest first</option>';
+        chosen.forEach(x=>{
+          const o=document.createElement("option");o.value=x.id;o.dataset.rate=Number(x.rate_per_1000);o.dataset.min=x.min_quantity;o.dataset.max=x.max_quantity;
+          o.textContent=x.name+" (₹"+Number(x.rate_per_1000).toFixed(2)+"/1K)";
+          serviceSelect.appendChild(o);
+        });
+        serviceSelect.disabled=chosen.length===0;estimate();
+      };
+      typeSelect.onchange=renderSelected;
+      typeSelect.value="";
+      serviceSelect.disabled=true;
+    }catch(error){
+      if(requestId!==orderServiceRequest)return;
+      typeSelect.innerHTML='<option value="">Could not load categories</option>';
+      serviceSelect.innerHTML='<option value="">Could not load services</option>';
+      toast(error.message||"Could not load platform services.");
     }
     estimate();
   }
@@ -266,7 +292,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
   function renderServiceCatalogue() {
     const search = (document.getElementById("serviceSearch")?.value || "").trim().toLowerCase();
     const platform = document.getElementById("servicePlatformFilter")?.value || "";
-    const matches = activeServices.filter(s => (!platform || s.platform === platform) && (!search || (s.name+" "+s.platform).toLowerCase().includes(search)));
+    const matches = activeServices.filter(s => (!platform || s.platform === platform) && (!search || (s.name+" "+s.platform).toLowerCase().includes(search))).sort((a,b)=>Number(a.rate_per_1000)-Number(b.rate_per_1000));
     const pages = Math.max(1, Math.ceil(matches.length / cataloguePageSize));
     cataloguePage = Math.min(cataloguePage, pages - 1);
     const start = cataloguePage * cataloguePageSize;
