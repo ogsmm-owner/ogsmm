@@ -21,7 +21,7 @@
 <body>
 <!-- Wallet-powered checkout release --><div class="shell">
 <aside class="side"><div class="brand"><div class="mark">OG</div><div>OGSMM<small>SOCIAL GROWTH PANEL</small></div></div>
-<div class="navlabel">WORKSPACE</div><nav class="nav"><button class="active" data-page="dashboard" data-icon="⌂">⌂ &nbsp; Dashboard</button><button data-page="neworder" data-icon="＋">＋ &nbsp; New order</button><button data-page="services" data-icon="▤">▤ &nbsp; Services</button><button data-page="orders" data-icon="◷">◷ &nbsp; Order history</button><button data-page="payments" data-icon="₹">₹ &nbsp; Payments</button><button data-page="admin" data-icon="⚙" id="adminNav" class="hidden">⚙ &nbsp; Admin</button></nav>
+<div class="navlabel">WORKSPACE</div><nav class="nav"><button class="active" data-page="dashboard" data-icon="⌂">⌂ &nbsp; Dashboard</button><button data-page="neworder" data-icon="＋">＋ &nbsp; New order</button><button data-page="services" data-icon="▤">▤ &nbsp; Services</button><button data-page="orders" data-icon="◷">◷ &nbsp; Order history</button><button data-page="payments" data-icon="₹">₹ &nbsp; Payments</button><button data-page="users" data-icon="♙" id="usersNav" class="hidden">♙ &nbsp; Users</button><button data-page="admin" data-icon="⚙" id="adminNav" class="hidden">⚙ &nbsp; Admin</button></nav>
 <div class="sidefoot">OGSMM · SOCIAL GROWTH PANEL<br>Built for your brand.</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">CONTROL CENTER</div><div class="h1" id="pageTitle">Dashboard</div><div class="sub">Manage your social growth orders in one place.</div></div><button class="user" id="accountButton" type="button">◉ &nbsp; Sign in</button></header>
 <section id="dashboard" class="page">
@@ -33,6 +33,14 @@
 <div class="card"><h2 style="font-size:16px;margin-top:0">Order guidelines</h2><p class="sub">Use a public URL you own or are authorized to promote. Never submit passwords, login codes, or private account details.</p><div class="service"><div><strong>Minimum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Maximum quantity</strong><small>As specified by each service</small></div></div><div class="service"><div><strong>Pricing</strong><small>Shown before payment submission</small></div></div></div></div></section>
 <section id="services" class="page hidden"><div class="card"><div class="sectionhead"><h2>Live service catalogue</h2><span class="pill" id="catalogueCount">Loading…</span></div><div class="btnrow" style="margin-bottom:14px"><input id="serviceSearch" placeholder="Search orderable services…" style="flex:1;min-width:190px;background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><select id="servicePlatformFilter" style="background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:10px;border-radius:9px"><option value="">All platforms</option></select></div><div id="serviceList"><div class="empty">Loading live services…</div></div><div class="btnrow" style="justify-content:space-between;margin-top:14px"><button class="btn secondary" id="cataloguePrev" type="button">Previous</button><span class="sub" id="cataloguePage">Page 1</span><button class="btn secondary" id="catalogueNext" type="button">Next</button></div><div class="notice">Services shown here are handled manually by the OGSMM admin after an order is placed.</div></div></section>
 <section id="orders" class="page hidden"><div class="card"><div class="sectionhead"><h2>Order history</h2><span class="pill" id="orderCount">0 ORDERS</span></div><div class="tablewrap"><table class="orders"><thead><tr><th>ID</th><th>Platform</th><th>Service</th><th>Quantity</th><th>Estimate</th><th>Status</th></tr></thead><tbody id="allRows"><tr><td colspan="6" class="empty">Sign in to view your order history.</td></tr></tbody></table></div></div></section>
+<section id="users" class="page hidden">
+  <div class="card">
+    <div class="sectionhead"><h2>Users Management</h2><div class="btnrow"><span class="pill" id="usersTotal">Loading…</span><button class="btn secondary" id="refreshUsers" type="button">Refresh users</button></div></div>
+    <div class="stats" style="margin:14px 0"><div class="card"><div class="statname">Total users</div><div class="statval" id="usersAllCount">0</div></div><div class="card"><div class="statname">Customers</div><div class="statval" id="usersCustomerCount">0</div></div><div class="card"><div class="statname">Admins</div><div class="statval" id="usersAdminCount">0</div></div></div>
+    <input id="usersSearch" placeholder="Search name, email or user ID" style="width:100%;box-sizing:border-box;margin:8px 0 14px;background:#0b1423;border:1px solid #2b3a52;color:var(--text);padding:11px;border-radius:9px">
+    <div class="tablewrap"><table class="orders"><thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody id="usersRows"><tr><td colspan="5" class="empty">Sign in as admin to load users.</td></tr></tbody></table></div>
+  </div>
+</section>
 <section id="admin" class="page hidden">
   <div class="layout">
     <div class="card">
@@ -52,11 +60,6 @@
       <div class="sectionhead"><h2>Orders</h2><button class="btn secondary" id="refreshAdminOrders" type="button">Refresh</button></div>
       <div class="tablewrap"><table class="orders"><thead><tr><th>Created</th><th>Customer</th><th>Service</th><th>Qty</th><th>Charge</th><th>Status</th></tr></thead><tbody id="adminOrderRows"><tr><td colspan="6" class="empty">Sign in as admin to load orders.</td></tr></tbody></table></div>
     </div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <div class="sectionhead"><h2>Registered users</h2><div class="btnrow"><span class="pill" id="adminUserCount">Loading…</span><button class="btn secondary" id="refreshAdminUsers" type="button">Refresh users</button></div></div>
-    <p class="sub">Total customer/admin accounts registered in OGSMM. User IDs are visible only inside this admin panel.</p>
-    <div class="tablewrap"><table class="orders"><thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody id="adminUserRows"><tr><td colspan="5" class="empty">Sign in as admin to load users.</td></tr></tbody></table></div>
   </div>
   <div class="card" style="margin-top:16px">
     <div class="sectionhead"><h2>Provider balance</h2><span class="pill">ADMIN ONLY</span></div>
@@ -113,7 +116,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const money=n=>"₹"+Number(n).toFixed(2);
-function showPage(p){if(p==='admin'&&window.ogsmmIsAdmin!==true){p='dashboard';toast('Admin access only.');}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',neworder:'New order',services:'Services',orders:'Order history',payments:'Payments',admin:'Admin console'})[p];if(p==='admin'&&window.ogsmmLoadAdmin)window.ogsmmLoadAdmin();if(p==='admin'&&window.ogsmmLoadDrafts)window.ogsmmLoadDrafts();}
+function showPage(p){if((p==='admin'||p==='users')&&window.ogsmmIsAdmin!==true){p='dashboard';toast('Admin access only.');}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(p).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent=({dashboard:'Dashboard',neworder:'New order',services:'Services',orders:'Order history',payments:'Payments',users:'Users Management',admin:'Admin console'})[p];if(p==='admin'&&window.ogsmmLoadAdmin)window.ogsmmLoadAdmin();if(p==='admin'&&window.ogsmmLoadDrafts)window.ogsmmLoadDrafts();if(p==='users'&&window.ogsmmLoadUsers)window.ogsmmLoadUsers();}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function estimate(){let sel=document.getElementById('service'),opt=sel.options[sel.selectedIndex],qty=document.getElementById('quantity'),min=Number(opt?.dataset?.min)||1,max=Number(opt?.dataset?.max)||100000,rate=Number(opt?.dataset?.rate)||0,q=Number(qty.value)||0;if(opt?.value){qty.min=String(min);qty.max=String(max);if(q<min){q=min;qty.value=String(min)}else if(q>max){q=max;qty.value=String(max)}}document.getElementById('estimate').textContent=money(rate*q/1000)}
 document.getElementById('service').addEventListener('change',estimate);document.getElementById('quantity').addEventListener('input',estimate);
@@ -140,6 +143,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
   const authMessage = document.getElementById("authMessage");
   const authSubmit = document.getElementById("authSubmit");
   const adminNav = document.getElementById("adminNav");
+  const usersNav = document.getElementById("usersNav");
   let mode = "signin";
   let currentRole = "customer";
   function showAuth(nextMode) {
@@ -189,6 +193,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     }
     window.ogsmmIsAdmin = currentRole === "admin";
     adminNav.classList.toggle("hidden", !window.ogsmmIsAdmin);
+    usersNav.classList.toggle("hidden", !window.ogsmmIsAdmin);
     await Promise.all([
       loadActiveServices(),
       session ? loadCustomerOrders(session) : Promise.resolve()
@@ -357,6 +362,33 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     if (error) throw error;
     if (profile.role !== "admin") throw new Error("This account does not have admin access yet.");
   }
+  let cachedAdminUsers = [];
+  async function loadUsers() {
+    try {
+      await requireAdmin();
+      const { data, error } = await db.from("profiles").select("id,email,display_name,role,created_at").order("created_at", {ascending:false});
+      if (error) throw error;
+      cachedAdminUsers = data || [];
+      document.getElementById("usersTotal").textContent = cachedAdminUsers.length + " USERS";
+      document.getElementById("usersAllCount").textContent = cachedAdminUsers.length;
+      document.getElementById("usersCustomerCount").textContent = cachedAdminUsers.filter(u => (u.role || "customer") !== "admin").length;
+      document.getElementById("usersAdminCount").textContent = cachedAdminUsers.filter(u => u.role === "admin").length;
+      renderUsers();
+    } catch (error) {
+      document.getElementById("usersRows").innerHTML = '<tr><td colspan="5" class="empty">'+esc(error.message || "Could not load users.")+'</td></tr>';
+      toast(error.message || "Could not load users.");
+    }
+  }
+  function renderUsers() {
+    const term = (document.getElementById("usersSearch").value || "").trim().toLowerCase();
+    const rows = cachedAdminUsers.filter(u => [u.id,u.email,u.display_name,u.role].some(v => String(v || "").toLowerCase().includes(term)));
+    document.getElementById("usersRows").innerHTML = rows.map(u =>
+      '<tr><td><small style="font-family:monospace;white-space:normal;overflow-wrap:anywhere">'+esc(u.id)+'</small></td><td>'+esc(u.display_name||"—")+'</td><td>'+esc(u.email||"—")+'</td><td>'+esc(u.role||"customer")+'</td><td>'+(u.created_at ? new Date(u.created_at).toLocaleDateString() : "—")+'</td></tr>'
+    ).join("") || '<tr><td colspan="5" class="empty">No matching users.</td></tr>';
+  }
+  document.getElementById("refreshUsers").addEventListener("click", loadUsers);
+  document.getElementById("usersSearch").addEventListener("input", renderUsers);
+  window.ogsmmLoadUsers = loadUsers;
   async function loadAdmin() {
     try {
       await requireAdmin();
@@ -792,7 +824,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     } catch(error) { toast(error.message || "Could not update service."); button.disabled = false; }
   });
   document.getElementById("refreshAdminOrders").addEventListener("click", loadAdmin);
-  document.getElementById("refreshAdminUsers").addEventListener("click", loadAdmin);
+  
   document.getElementById("adminOrderRows").addEventListener("click", async event => {
     const submit = event.target.closest("[data-manual-submit]");
     const complete = event.target.closest("[data-manual-complete]");
