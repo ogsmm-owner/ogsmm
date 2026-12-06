@@ -206,7 +206,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
     try {
       const result = await db.from("services")
         .select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported")
-        .eq("active", true).eq("provider_automation_supported", true).not("provider_service_id", "is", null).eq("platform", platform)
+        .eq("active", true).eq("provider_automation_supported", true).eq("platform", platform)
         .order("name").range(0, 999);
       if (requestId !== orderServiceRequest) return;
       if (result.error) throw result.error;
@@ -239,7 +239,7 @@ document.getElementById("serviceList").innerHTML='<div class="empty">Loading liv
       const pageSize = 1000;
       let all = [], from = 0, batch = [];
       do {
-        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported").eq("active", true).eq("provider_automation_supported", true).not("provider_service_id", "is", null).order("platform").order("name").range(from, from + pageSize - 1);
+        const result = await db.from("services").select("id,platform,name,rate_per_1000,min_quantity,max_quantity,provider_automation_supported").eq("active", true).eq("provider_automation_supported", true).order("platform").order("name").range(from, from + pageSize - 1);
         if (result.error) throw result.error;
         batch = result.data || [];
         all = all.concat(batch);
