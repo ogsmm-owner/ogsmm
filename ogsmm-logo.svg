@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#65d8ff"/><stop offset=".52" stop-color="#2778ff"/><stop offset="1" stop-color="#8b4dff"/></linearGradient><filter id="s"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" rx="112" fill="#080e1d"/>
+<path d="M108 185 145 94l76 54 35-91 35 91 76-54 37 91" fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" filter="url(#s)"/>
+<path d="M104 205h304l-22 215H126z" fill="#111d35" stroke="url(#g)" stroke-width="12" stroke-linejoin="round"/>
+<text x="256" y="340" font-family="Arial,sans-serif" font-size="122" font-weight="900" text-anchor="middle" fill="#f3f7ff">OG</text>
+<path d="M166 376h180" stroke="#4dbdff" stroke-width="12" stroke-linecap="round"/>
+<text x="256" y="454" font-family="Arial,sans-serif" font-size="46" font-weight="800" letter-spacing="8" text-anchor="middle" fill="#8b9bb8">SMM</text>
+</svg>
